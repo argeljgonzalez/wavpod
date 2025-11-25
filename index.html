@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Wavod iPod</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Fuente pixel pixel -->
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      background: #fff;
+      color: #fff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .wrapper { text-align: center; }
+
+    .ipod-layout {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    /* ---------- iPod base ---------- */
+    .ipod {
+      position: relative;
+      width: 340px;
+      display: inline-block;
+    }
+
+    .ipod-base {
+      width: 100%;
+      display: block;
+    }
+
+    /* ---------- Pantalla ---------- */
+    .screen {
+      position: absolute;
+      top: 92px;
+      left: 90px;
+      width: 175px;
+      height: 121px;
+
+      background: #ffffff;
+      color: #000;
+      border-radius: 6px;
+      overflow: hidden;
+      box-sizing: border-box;
+      padding: 6px;
+
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+
+      font-family: "Press Start 2P", system-ui, sans-serif;
+      font-size: 7px;
+      z-index: 1;
+    }
+
+    .screen-top {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 5px;
+    }
+
+    .cover {
+      width: 88px;
+      height: 88px;
+      background: #ddd;
+      border-radius: 4px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .text-info {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex: 1;
+    }
+
+    /* --------- MARQUEE solo si es largo --------- */
+    .marquee {
+      position: relative;
+      overflow: hidden;
+      white-space: nowrap;
+      width: 100%;
+    }
+
+    .marquee-inner {
+      display: inline-block;
+      padding-right: 100%;
+    }
+
+    .marquee-inner.scrolling {
+      animation: scroll-text 10s linear infinite;
+    }
+
+    .marquee-inner.artist.scrolling {
+      animation-duration: 14s;
+    }
+
+    @keyframes scroll-text {
+      0%   { transform: translateX(0%); }
+      100% { transform: translateX(-100%); }
+    }
+
+    .song-title {
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .song-artist {
+      font-size: 9px;
+      color: #444;
+      margin-top: 2px;
+    }
+
+    .song-album {
+      font-size: 8px;
+      color: #888;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: #ddd;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #1db954;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 6px;
+      color: #555;
+      margin-top: 2px;
+    }
+
+    /* ---------- MENÚ overlay corregido ---------- */
+    .menu-overlay {
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      color: #000;
+
+      display: none;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: flex-start;
+
+      padding: 4px;
+      gap: 2px;
+
+      font-family: "Press Start 2P", system-ui, sans-serif;
+      font-size: 6px;
+      line-height: 1.4;
+      overflow-y: auto;
+
+      z-index: 3;
+    }
+
+    .menu-overlay.active { display: flex; }
+
+    .menu-title {
+      font-weight: 700;
+      width: 100%;
+      text-align: center;
+      margin-bottom: 3px;
+    }
+
+    .menu-item {
+      cursor: pointer;
+      padding: 2px 0;
+      border-bottom: 1px solid #eee;
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ---------- Botones del click wheel ---------- */
+    .btn {
+      position: absolute;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .btn.menu {
+      top: 245px;
+      left: 150px;
+      width: 80px;
+      height: 32px;
+    }
+
+    .btn.left {
+      top: 315px;
+      left: 100px;
+      width: 55px;
+      height: 55px;
+    }
+
+    .btn.right {
+      top: 315px;
+      left: 205px;
+      width: 55px;
+      height: 55px;
+    }
+
+    .btn.play {
+      top: 339px;
+      left: 143px;
+      width: 90px;
+      height: 38px;
+    }
+
+    .btn.center {
+      top: 295px;
+      left: 162px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+    }
+
+    /* ---------- Botones externos ---------- */
+    button#login-btn,
+    button#transfer-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      background: #1db954;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    button#transfer-btn {
+      background: #2962ff;
+    }
+
+    .status {
+      font-size: 12px;
+      color: #aaa;
+    }
+  </style>
+</head>
+
+<body>
+<div class="wrapper">
+  <div class="ipod-layout">
+
+    <div class="ipod">
+      <img src="iPod.png" class="ipod-base" alt="iPod" />
+
+      <!-- PANTALLA -->
+      <div class="screen">
+
+        <div id="menu-overlay" class="menu-overlay"></div>
+
+        <div class="screen-top">
+          <div class="cover">
+            <img id="cover" src="" alt="">
+          </div>
+
+          <div class="text-info">
+            <div class="marquee">
+              <div class="song-title marquee-inner" id="song-title">
+                Conéctate a Spotify
+              </div>
+            </div>
+
+            <div class="marquee">
+              <div class="song-artist marquee-inner artist" id="song-artist">
+                Wavod iPod
+              </div>
+            </div>
+
+            <div class="song-album" id="song-album">---</div>
+          </div>
+        </div>
+
+        <div class="progress-bar">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+
+        <div class="time-row">
+          <span id="current-time">0:00</span>
+          <span id="duration">0:00</span>
+        </div>
+      </div>
+
+      <!-- CLICK WHEEL -->
+      <button class="btn menu"   id="btn-menu"></button>
+      <button class="btn left"   id="btn-left"></button>
+      <button class="btn right"  id="btn-right"></button>
+      <button class="btn play"   id="btn-play"></button>
+      <button class="btn center" id="btn-center"></button>
+
+    </div>
+
+    <div class="controls-panel">
+      <button id="login-btn">Conectar con Spotify</button>
+      <button id="transfer-btn" style="display:none;">Usar Wavod iPod</button>
+      <div class="status" id="status-text">No conectado</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SPOTIFY SDK -->
+<script src="https://sdk.scdn.co/spotify-player.js"></script>
+
+<script>
+  const CLIENT_ID    = "58054d0e23374030b310c89c73ef39c3";
+  const REDIRECT_URI = "http://127.0.0.1:5500/index.html";
+
+  const SCOPES = [
+    "streaming",
+    "user-read-email",
+    "user-read-private",
+    "user-read-playback-state",
+    "user-modify-playback-state",
+    "playlist-read-private",
+    "playlist-read-collaborative"
+  ];
+
+  const loginBtn    = document.getElementById("login-btn");
+  const transferBtn = document.getElementById("transfer-btn");
+  const statusText  = document.getElementById("status-text");
+
+  const coverEl    = document.getElementById("cover");
+  const titleEl    = document.getElementById("song-title");
+  const artistEl   = document.getElementById("song-artist");
+  const albumEl    = document.getElementById("song-album");
+  const progFillEl = document.getElementById("progress-fill");
+  const curTimeEl  = document.getElementById("current-time");
+  const durEl      = document.getElementById("duration");
+
+  const btnMenu   = document.getElementById("btn-menu");
+  const btnLeft   = document.getElementById("btn-left");
+  const btnRight  = document.getElementById("btn-right");
+  const btnPlay   = document.getElementById("btn-play");
+  const btnCenter = document.getElementById("btn-center");
+
+  const menuOverlay = document.getElementById("menu-overlay");
+
+  let accessToken = null;
+  let deviceId = null;
+  let player = null;
+  let sdkReady = false;
+
+
+  /* --------------------------------
+     SCROLL DINÁMICO
+  -------------------------------- */
+  function setScrollingIfNeeded(el) {
+    if (!el) return;
+    const wrapper = el.parentElement;
+    if (!wrapper) return;
+
+    el.classList.remove("scrolling");
+
+    if (el.scrollWidth > wrapper.clientWidth) {
+      el.classList.add("scrolling");
+    }
+  }
+
+
+  /* --------------------------------
+     PKCE AUTH
+  -------------------------------- */
+  function generateRandomString(length) {
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    let text = "";
+    for (let i = 0; i < length; i++) {
+      text += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return text;
+  }
+
+  async function sha256(str) {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(str);
+    return crypto.subtle.digest("SHA-256", data);
+  }
+
+  function base64urlencode(bytes) {
+    let str = "";
+    const arr = new Uint8Array(bytes);
+    arr.forEach(b => str += String.fromCharCode(b));
+    return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  async function createCodeChallenge(v) {
+    const hashed = await sha256(v);
+    return base64urlencode(hashed);
+  }
+
+  function buildAuthUrl(challenge) {
+    const url = new URL("https://accounts.spotify.com/authorize");
+    url.searchParams.set("client_id", CLIENT_ID);
+    url.searchParams.set("response_type", "code");
+    url.searchParams.set("redirect_uri", REDIRECT_URI);
+    url.searchParams.set("code_challenge_method", "S256");
+    url.searchParams.set("code_challenge", challenge);
+    url.searchParams.set("scope", SCOPES.join(" "));
+    return url.toString();
+  }
+
+  async function startAuth() {
+    const verifier = generateRandomString(128);
+    const challenge = await createCodeChallenge(verifier);
+    localStorage.setItem("spotify_verifier", verifier);
+    window.location = buildAuthUrl(challenge);
+  }
+
+  async function fetchAccessToken(code) {
+    const verifier = localStorage.getItem("spotify_verifier");
+    const body = new URLSearchParams({
+      client_id: CLIENT_ID,
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: REDIRECT_URI,
+      code_verifier: verifier
+    });
+
+    const res = await fetch("https://accounts.spotify.com/api/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body
+    });
+
+    const data = await res.json();
+    return data.access_token;
+  }
+
+  loginBtn.onclick = () => {
+    startAuth().catch(err => {
+      console.error(err);
+      statusText.textContent = "Error iniciando login";
+    });
+  };
+
+
+  /* --------------------------------
+     REDIRECT HANDLER
+  -------------------------------- */
+  (async function initFromRedirect() {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
+    if (code) {
+      statusText.textContent = "Obteniendo token...";
+      try {
+        accessToken = await fetchAccessToken(code);
+        window.history.replaceState({}, document.title, REDIRECT_URI);
+        statusText.textContent = "Token OK, inicializando...";
+        loginBtn.style.display = "none";
+        if (sdkReady) initPlayer();
+      } catch (e) {
+        console.error(e);
+        statusText.textContent = "Error al obtener token.";
+      }
+    }
+  })();
+
+
+  window.onSpotifyWebPlaybackSDKReady = () => {
+    sdkReady = true;
+    if (accessToken) initPlayer();
+  };
+
+
+  /* --------------------------------
+     PLAYLISTS (BOTÓN MENU)
+  -------------------------------- */
+  async function startPlaylist(contextUri) {
+    if (!accessToken || !deviceId) return;
+    await fetch("https://api.spotify.com/v1/me/player/play?device_id=" + deviceId, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + accessToken
+      },
+      body: JSON.stringify({ context_uri: contextUri })
+    });
+    menuOverlay.classList.remove("active");
+  }
+
+  async function loadPlaylistsIntoMenu() {
+    if (!accessToken) return;
+    try {
+      const res = await fetch("https://api.spotify.com/v1/me/playlists?limit=20", {
+        headers: { Authorization: "Bearer " + accessToken }
+      });
+      const data = await res.json();
+
+      menuOverlay.innerHTML = '<div class="menu-title">MI BIBLIOTECA</div>';
+
+      if (!data.items || data.items.length === 0) {
+        menuOverlay.innerHTML += '<div class="menu-item">No se encontraron playlists</div>';
+      } else {
+        data.items.forEach(pl => {
+          const div = document.createElement("div");
+          div.className = "menu-item";
+          div.textContent = pl.name;
+          div.onclick = () => startPlaylist(pl.uri);
+          menuOverlay.appendChild(div);
+        });
+      }
+
+      const closeItem = document.createElement("div");
+        closeItem.className = "menu-item";
+        closeItem.textContent = "✖ CERRAR";
+        closeItem.onclick = () => menuOverlay.classList.remove("active");
+        menuOverlay.appendChild(closeItem);
+
+        menuOverlay.classList.add("active");
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    /* --------------------------------
+       ÁLBUM ACTUAL
+    -------------------------------- */
+    async function startAlbumTrack(contextUri, index) {
+      if (!accessToken || !deviceId) return;
+      await fetch("https://api.spotify.com/v1/me/player/play?device_id=" + deviceId, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + accessToken
+        },
+        body: JSON.stringify({
+          context_uri: contextUri,
+          offset: { position: index }
+        })
+      });
+      menuOverlay.classList.remove("active");
+    }
+
+    async function showCurrentAlbumMenu() {
+      if (!accessToken || !player) return;
+      const state = await player.getCurrentState();
+      if (!state) return;
+
+      const track = state.track_window.current_track;
+      const albumUri = track.album.uri;
+      const albumId  = albumUri.split(":").pop();
+
+      try {
+        const res = await fetch("https://api.spotify.com/v1/albums/" + albumId, {
+          headers: { Authorization: "Bearer " + accessToken }
+        });
+        const data = await res.json();
+
+        menuOverlay.innerHTML = '<div class="menu-title">' + (track.album.name || "ÁLBUM") + '</div>';
+
+        if (!data.tracks || !data.tracks.items || data.tracks.items.length === 0) {
+          menuOverlay.innerHTML += '<div class="menu-item">Error al cargar</div>';
+        } else {
+          data.tracks.items.forEach((t, idx) => {
+            const div = document.createElement("div");
+            div.className = "menu-item";
+            div.textContent = (idx + 1) + ". " + t.name;
+            div.onclick = () => startAlbumTrack(albumUri, idx);
+            menuOverlay.appendChild(div);
+          });
+        }
+
+        const closeItem = document.createElement("div");
+        closeItem.className = "menu-item";
+        closeItem.textContent = "✖ CERRAR";
+        closeItem.onclick = () => menuOverlay.classList.remove("active");
+        menuOverlay.appendChild(closeItem);
+
+        menuOverlay.classList.add("active");
+
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+
+    /* --------------------------------
+       PLAYER
+    -------------------------------- */
+    function initPlayer() {
+      if (player) return;
+
+      player = new Spotify.Player({
+        name: "Wavod iPod Player",
+        getOAuthToken: cb => cb(accessToken),
+        volume: 0.7
+      });
+
+      player.addListener("ready", ({ device_id }) => {
+        deviceId = device_id;
+        transferBtn.style.display = "inline-block";
+        statusText.textContent = "Listo. Pulsa 'Usar Wavod iPod'.";
+      });
+
+      player.addListener("player_state_changed", state => {
+        if (!state) return;
+        updateUI(state);
+      });
+
+      player.connect();
+
+      btnLeft.onclick   = () => player.previousTrack();
+      btnRight.onclick  = () => player.nextTrack();
+      btnPlay.onclick   = () => player.togglePlay();
+      btnCenter.onclick = () => showCurrentAlbumMenu();
+      btnMenu.onclick   = () => loadPlaylistsIntoMenu();
+    }
+
+    async function transferPlayback() {
+      if (!deviceId || !accessToken) return;
+      await fetch("https://api.spotify.com/v1/me/player", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + accessToken
+        },
+        body: JSON.stringify({
+          device_ids: [deviceId],
+          play: true
+        })
+      });
+      statusText.textContent = "Reproduciendo en Wavod iPod 😎";
+    }
+
+    transferBtn.onclick = transferPlayback;
+
+    function msToMinSec(ms) {
+      const total = Math.floor(ms / 1000);
+      const min = Math.floor(total / 60);
+      const sec = total % 60;
+      return min + ":" + (sec < 10 ? "0" + sec : sec);
+    }
+
+    function updateUI(state) {
+      const track = state.track_window.current_track;
+
+      if (track.album.images[0]) {
+        coverEl.src = track.album.images[0].url;
+      }
+
+      titleEl.textContent  = track.name;
+      artistEl.textContent = track.artists.map(a => a.name).join(", ");
+      albumEl.textContent  = track.album.name;
+
+      const pos = state.position;
+      const dur = track.duration_ms;
+      curTimeEl.textContent = msToMinSec(pos);
+      durEl.textContent     = msToMinSec(dur);
+
+      progFillEl.style.width = (pos / dur) * 100 + "%";
+
+      setScrollingIfNeeded(titleEl);
+      setScrollingIfNeeded(artistEl);
+    }
+</script>
+</body>
+</html>
