@@ -346,7 +346,9 @@
 
 <script>
   const CLIENT_ID    = "58054d0e23374030b310c89c73ef39c3";
-  const REDIRECT_URI = "http://127.0.0.1:5500/index.html";
+
+  /* ✔️ REDIRECT CAMBIADO A VERCEEEEEEEEEL */
+  const REDIRECT_URI = "https://wavpod.vercel.app/";
 
   const SCOPES = [
     "streaming",
@@ -543,157 +545,157 @@
       }
 
       const closeItem = document.createElement("div");
-        closeItem.className = "menu-item";
-        closeItem.textContent = "✖ CERRAR";
-        closeItem.onclick = () => menuOverlay.classList.remove("active");
-        menuOverlay.appendChild(closeItem);
+      closeItem.className = "menu-item";
+      closeItem.textContent = "✖ CERRAR";
+      closeItem.onclick = () => menuOverlay.classList.remove("active");
+      menuOverlay.appendChild(closeItem);
 
-        menuOverlay.classList.add("active");
-      } catch (e) {
-        console.error(e);
-      }
+      menuOverlay.classList.add("active");
+    } catch (e) {
+      console.error(e);
     }
+  }
 
-    /* --------------------------------
-       ÁLBUM ACTUAL
-    -------------------------------- */
-    async function startAlbumTrack(contextUri, index) {
-      if (!accessToken || !deviceId) return;
-      await fetch("https://api.spotify.com/v1/me/player/play?device_id=" + deviceId, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + accessToken
-        },
-        body: JSON.stringify({
-          context_uri: contextUri,
-          offset: { position: index }
-        })
+  /* --------------------------------
+     ÁLBUM ACTUAL
+  -------------------------------- */
+  async function startAlbumTrack(contextUri, index) {
+    if (!accessToken || !deviceId) return;
+    await fetch("https://api.spotify.com/v1/me/player/play?device_id=" + deviceId, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + accessToken
+      },
+      body: JSON.stringify({
+        context_uri: contextUri,
+        offset: { position: index }
+      })
+    });
+    menuOverlay.classList.remove("active");
+  }
+
+  async function showCurrentAlbumMenu() {
+    if (!accessToken || !player) return;
+    const state = await player.getCurrentState();
+    if (!state) return;
+
+    const track = state.track_window.current_track;
+    const albumUri = track.album.uri;
+    const albumId  = albumUri.split(":").pop();
+
+    try {
+      const res = await fetch("https://api.spotify.com/v1/albums/" + albumId, {
+        headers: { Authorization: "Bearer " + accessToken }
       });
-      menuOverlay.classList.remove("active");
-    }
+      const data = await res.json();
 
-    async function showCurrentAlbumMenu() {
-      if (!accessToken || !player) return;
-      const state = await player.getCurrentState();
-      if (!state) return;
+      menuOverlay.innerHTML = '<div class="menu-title">' + (track.album.name || "ÁLBUM") + '</div>';
 
-      const track = state.track_window.current_track;
-      const albumUri = track.album.uri;
-      const albumId  = albumUri.split(":").pop();
-
-      try {
-        const res = await fetch("https://api.spotify.com/v1/albums/" + albumId, {
-          headers: { Authorization: "Bearer " + accessToken }
+      if (!data.tracks || !data.tracks.items || data.tracks.items.length === 0) {
+        menuOverlay.innerHTML += '<div class="menu-item">Error al cargar</div>';
+      } else {
+        data.tracks.items.forEach((t, idx) => {
+          const div = document.createElement("div");
+          div.className = "menu-item";
+          div.textContent = (idx + 1) + ". " + t.name;
+          div.onclick = () => startAlbumTrack(albumUri, idx);
+          menuOverlay.appendChild(div);
         });
-        const data = await res.json();
-
-        menuOverlay.innerHTML = '<div class="menu-title">' + (track.album.name || "ÁLBUM") + '</div>';
-
-        if (!data.tracks || !data.tracks.items || data.tracks.items.length === 0) {
-          menuOverlay.innerHTML += '<div class="menu-item">Error al cargar</div>';
-        } else {
-          data.tracks.items.forEach((t, idx) => {
-            const div = document.createElement("div");
-            div.className = "menu-item";
-            div.textContent = (idx + 1) + ". " + t.name;
-            div.onclick = () => startAlbumTrack(albumUri, idx);
-            menuOverlay.appendChild(div);
-          });
-        }
-
-        const closeItem = document.createElement("div");
-        closeItem.className = "menu-item";
-        closeItem.textContent = "✖ CERRAR";
-        closeItem.onclick = () => menuOverlay.classList.remove("active");
-        menuOverlay.appendChild(closeItem);
-
-        menuOverlay.classList.add("active");
-
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-
-    /* --------------------------------
-       PLAYER
-    -------------------------------- */
-    function initPlayer() {
-      if (player) return;
-
-      player = new Spotify.Player({
-        name: "Wavod iPod Player",
-        getOAuthToken: cb => cb(accessToken),
-        volume: 0.7
-      });
-
-      player.addListener("ready", ({ device_id }) => {
-        deviceId = device_id;
-        transferBtn.style.display = "inline-block";
-        statusText.textContent = "Listo. Pulsa 'Usar Wavod iPod'.";
-      });
-
-      player.addListener("player_state_changed", state => {
-        if (!state) return;
-        updateUI(state);
-      });
-
-      player.connect();
-
-      btnLeft.onclick   = () => player.previousTrack();
-      btnRight.onclick  = () => player.nextTrack();
-      btnPlay.onclick   = () => player.togglePlay();
-      btnCenter.onclick = () => showCurrentAlbumMenu();
-      btnMenu.onclick   = () => loadPlaylistsIntoMenu();
-    }
-
-    async function transferPlayback() {
-      if (!deviceId || !accessToken) return;
-      await fetch("https://api.spotify.com/v1/me/player", {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + accessToken
-        },
-        body: JSON.stringify({
-          device_ids: [deviceId],
-          play: true
-        })
-      });
-      statusText.textContent = "Reproduciendo en Wavod iPod 😎";
-    }
-
-    transferBtn.onclick = transferPlayback;
-
-    function msToMinSec(ms) {
-      const total = Math.floor(ms / 1000);
-      const min = Math.floor(total / 60);
-      const sec = total % 60;
-      return min + ":" + (sec < 10 ? "0" + sec : sec);
-    }
-
-    function updateUI(state) {
-      const track = state.track_window.current_track;
-
-      if (track.album.images[0]) {
-        coverEl.src = track.album.images[0].url;
       }
 
-      titleEl.textContent  = track.name;
-      artistEl.textContent = track.artists.map(a => a.name).join(", ");
-      albumEl.textContent  = track.album.name;
+      const closeItem = document.createElement("div");
+      closeItem.className = "menu-item";
+      closeItem.textContent = "✖ CERRAR";
+      closeItem.onclick = () => menuOverlay.classList.remove("active");
+      menuOverlay.appendChild(closeItem);
 
-      const pos = state.position;
-      const dur = track.duration_ms;
-      curTimeEl.textContent = msToMinSec(pos);
-      durEl.textContent     = msToMinSec(dur);
+      menuOverlay.classList.add("active");
 
-      progFillEl.style.width = (pos / dur) * 100 + "%";
-
-      setScrollingIfNeeded(titleEl);
-      setScrollingIfNeeded(artistEl);
+    } catch (e) {
+      console.error(e);
     }
+  }
+
+
+  /* --------------------------------
+     PLAYER
+  -------------------------------- */
+  function initPlayer() {
+    if (player) return;
+
+    player = new Spotify.Player({
+      name: "Wavod iPod Player",
+      getOAuthToken: cb => cb(accessToken),
+      volume: 0.7
+    });
+
+    player.addListener("ready", ({ device_id }) => {
+      deviceId = device_id;
+      transferBtn.style.display = "inline-block";
+      statusText.textContent = "Listo. Pulsa 'Usar Wavod iPod'.";
+    });
+
+    player.addListener("player_state_changed", state => {
+      if (!state) return;
+      updateUI(state);
+    });
+
+    player.connect();
+
+    btnLeft.onclick   = () => player.previousTrack();
+    btnRight.onclick  = () => player.nextTrack();
+    btnPlay.onclick   = () => player.togglePlay();
+    btnCenter.onclick = () => showCurrentAlbumMenu();
+    btnMenu.onclick   = () => loadPlaylistsIntoMenu();
+  }
+
+  async function transferPlayback() {
+    if (!deviceId || !accessToken) return;
+    await fetch("https://api.spotify.com/v1/me/player", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + accessToken
+      },
+      body: JSON.stringify({
+        device_ids: [deviceId],
+        play: true
+      })
+    });
+    statusText.textContent = "Reproduciendo en Wavod iPod 😎";
+  }
+
+  transferBtn.onclick = transferPlayback;
+
+  function msToMinSec(ms) {
+    const total = Math.floor(ms / 1000);
+    const min = Math.floor(total / 60);
+    const sec = total % 60;
+    return min + ":" + (sec < 10 ? "0" + sec : sec);
+  }
+
+  function updateUI(state) {
+    const track = state.track_window.current_track;
+
+    if (track.album.images[0]) {
+      coverEl.src = track.album.images[0].url;
+    }
+
+    titleEl.textContent  = track.name;
+    artistEl.textContent = track.artists.map(a => a.name).join(", ");
+    albumEl.textContent  = track.album.name;
+
+    const pos = state.position;
+    const dur = track.duration_ms;
+    curTimeEl.textContent = msToMinSec(pos);
+    durEl.textContent     = msToMinSec(dur);
+
+    progFillEl.style.width = (pos / dur) * 100 + "%";
+
+    setScrollingIfNeeded(titleEl);
+    setScrollingIfNeeded(artistEl);
+  }
 </script>
 </body>
 </html>
